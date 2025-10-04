@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Ayarlar</title>
+<style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+
+                body {
+                      height: 100vh;
+                            font-family: 'Segoe UI', sans-serif;
+                                  color: white;
+                                        display: flex;
+                                              flex-direction: column;
+                                                    align-items: center;
+                                                          justify-content: center;
+                                                                background: url('bg.jpg') no-repeat center center fixed;
+                                                                      background-size: cover;
+                                                                            position: relative;
+                                                                                }
+
+                                                                                    .overlay {
+                                                                                          position: absolute;
+                                                                                                inset: 0;
+                                                                                                      background: rgba(0,0,0,0.6);
+                                                                                                            z-index: 0;
+                                                                                                                }
+
+                                                                                                                    .container {
+                                                                                                                          z-index: 1;
+                                                                                                                                background: rgba(255,255,255,0.05);
+                                                                                                                                      padding: 30px;
+                                                                                                                                            border-radius: 16px;
+                                                                                                                                                  backdrop-filter: blur(6px);
+                                                                                                                                                        border: 1px solid #666;
+                                                                                                                                                              box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+                                                                                                                                                                    max-width: 400px;
+                                                                                                                                                                          width: 90%;
+                                                                                                                                                                              }
+
+                                                                                                                                                                                  h2 {
+                                                                                                                                                                                        text-align: center;
+                                                                                                                                                                                              margin-bottom: 20px;
+                                                                                                                                                                                                    font-size: 1.8rem;
+                                                                                                                                                                                                        }
+
+                                                                                                                                                                                                            label {
+                                                                                                                                                                                                                  display: block;
+                                                                                                                                                                                                                        margin-top: 15px;
+                                                                                                                                                                                                                              font-weight: bold;
+                                                                                                                                                                                                                                    margin-bottom: 6px;
+                                                                                                                                                                                                                                        }
+
+                                                                                                                                                                                                                                            select, input[type="text"] {
+                                                                                                                                                                                                                                                  width: 100%;
+                                                                                                                                                                                                                                                        padding: 10px;
+                                                                                                                                                                                                                                                              border-radius: 10px;
+                                                                                                                                                                                                                                                                    border: none;
+                                                                                                                                                                                                                                                                          margin-bottom: 10px;
+                                                                                                                                                                                                                                                                                font-size: 1rem;
+                                                                                                                                                                                                                                                                                    }
+
+                                                                                                                                                                                                                                                                                        .toggle {
+                                                                                                                                                                                                                                                                                              display: flex;
+                                                                                                                                                                                                                                                                                                    align-items: center;
+                                                                                                                                                                                                                                                                                                          justify-content: space-between;
+                                                                                                                                                                                                                                                                                                                margin: 10px 0;
+                                                                                                                                                                                                                                                                                                                    }
+
+                                                                                                                                                                                                                                                                                                                        .toggle input {
+                                                                                                                                                                                                                                                                                                                              transform: scale(1.3);
+                                                                                                                                                                                                                                                                                                                                  }
+
+                                                                                                                                                                                                                                                                                                                                      .buttons {
+                                                                                                                                                                                                                                                                                                                                            display: flex;
+                                                                                                                                                                                                                                                                                                                                                  gap: 10px;
+                                                                                                                                                                                                                                                                                                                                                        margin-top: 25px;
+                                                                                                                                                                                                                                                                                                                                                            }
+
+                                                                                                                                                                                                                                                                                                                                                                .btn {
+                                                                                                                                                                                                                                                                                                                                                                      flex: 1;
+                                                                                                                                                                                                                                                                                                                                                                            padding: 12px;
+                                                                                                                                                                                                                                                                                                                                                                                  font-size: 1rem;
+                                                                                                                                                                                                                                                                                                                                                                                        border-radius: 12px;
+                                                                                                                                                                                                                                                                                                                                                                                              border: none;
+                                                                                                                                                                                                                                                                                                                                                                                                    background-color: rgba(255,255,255,0.15);
+                                                                                                                                                                                                                                                                                                                                                                                                          color: white;
+                                                                                                                                                                                                                                                                                                                                                                                                                cursor: pointer;
+                                                                                                                                                                                                                                                                                                                                                                                                                      transition: 0.3s;
+                                                                                                                                                                                                                                                                                                                                                                                                                          }
+
+                                                                                                                                                                                                                                                                                                                                                                                                                              .btn:hover {
+                                                                                                                                                                                                                                                                                                                                                                                                                                    background-color: rgba(255,255,255,0.3);
+                                                                                                                                                                                                                                                                                                                                                                                                                                        }
+                                                                                                                                                                                                                                                                                                                                                                                                                                          </style>
+</head>
+<body>
+<audio id="clickSound" preload="auto" src="click.mp3"></audio>
+<audio id="menuMusic" loop="" preload="auto" src="menu-music.mp3"></audio>
+<div class="overlay"></div>
+<div class="container">
+<h2>Ayarlar</h2>
+<label for="username">Oyuncu İsmi</label>
+<input id="username" placeholder="Örn: Max" type="text"/>
+<label for="language">Dil Seçimi</label>
+<select id="language">
+<option value="tr">Türkçe</option>
+<option value="en">English</option>
+</select>
+<div class="toggle">
+<label>Ses Efektleri</label>
+<input id="soundToggle" type="checkbox"/>
+</div>
+<div class="toggle">
+<label>Müzik</label>
+<input id="musicToggle" type="checkbox"/>
+</div>
+<label for="theme">Tema</label>
+<select id="theme">
+<option value="dark">Koyu</option>
+<option value="light">Açık</option>
+<option value="classic">Satranç Klasik</option>
+</select>
+<div class="buttons">
+<button class="btn" onclick="saveSettings()">Kaydet</button>
+<button class="btn" onclick="window.location.href='menu.html?reload=' + new Date().getTime()">Geri Dön</button>
+</div>
+</div>
+
+
+<script>
+  window.onload = function () {
+    document.getElementById("username").value = localStorage.getItem("username") || "";
+    document.getElementById("language").value = localStorage.getItem("language") || "tr";
+    document.getElementById("soundToggle").checked = localStorage.getItem("sound") !== "off";
+    document.getElementById("musicToggle").checked = localStorage.getItem("music") === "on";
+    document.getElementById("theme").value = localStorage.getItem("theme") || "dark";
+
+    const clickSound = document.getElementById("clickSound");
+    const menuMusic = document.getElementById("menuMusic");
+
+    const musicOn = localStorage.getItem("music") === "on";
+    const soundOn = localStorage.getItem("sound") === "on";
+
+    if (musicOn && menuMusic) {
+      menuMusic.volume = 0;
+      menuMusic.play().catch(() => {});
+      let v = 0;
+      const fade = setInterval(() => {
+        if (v < 0.3) {
+          v += 0.01;
+          menuMusic.volume = v;
+        } else {
+          clearInterval(fade);
+        }
+      }, 30);
+    }
+
+    function playClick(callback) {
+      if (soundOn && clickSound) {
+        clickSound.pause();
+        clickSound.currentTime = 0;
+        clickSound.play().then(() => {
+          if (callback) callback();
+        }).catch(() => {
+          if (callback) callback();
+        });
+      } else {
+        if (callback) callback();
+      }
+    }
+
+    document.querySelector(".btn:nth-child(1)").addEventListener("click", function () {
+      playClick(() => {
+        saveSettings();
+      });
+    });
+
+    document.querySelector(".btn:nth-child(2)").addEventListener("click", function () {
+      playClick(() => {
+        window.location.href = 'menu.html';
+      });
+    });
+
+    document.querySelectorAll("input, select").forEach(el => {
+      el.addEventListener("change", () => {
+        playClick();
+      });
+    });
+  };
+
+  function saveSettings() {
+    localStorage.setItem("username", document.getElementById("username").value);
+    localStorage.setItem("language", document.getElementById("language").value);
+    localStorage.setItem("sound", document.getElementById("soundToggle").checked ? "on" : "off");
+    localStorage.setItem("music", document.getElementById("musicToggle").checked ? "on" : "off");
+    localStorage.setItem("theme", document.getElementById("theme").value);
+  }
+</script>
+</body>
+</html>

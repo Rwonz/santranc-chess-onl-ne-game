@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Satranç</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1a1a1a;
+      color: white;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .container {
+      display: flex;
+      flex: 1;
+      padding: 20px;
+      gap: 20px;
+    }
+    .chess-board {
+      width: 600px;
+      height: 600px;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 2px solid #444;
+    }
+    .square {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .light {
+      background-color: #f0d9b5;
+    }
+    .dark {
+      background-color: #b58863;
+    }
+    .piece {
+      width: 80%;
+      height: 80%;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      cursor: grab;
+      z-index: 10;
+      font-size: 40px;
+      user-select: none;
+    }
+    .piece:active {
+      cursor: grabbing;
+    }
+    .player-info {
+      background: rgba(0,0,0,0.7);
+      padding: 15px;
+      border-radius: 10px;
+      width: 250px;
+    }
+    .chat-box {
+      background: rgba(0,0,0,0.7);
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+    .message-input {
+      display: flex;
+      gap: 10px;
+    }
+    input, button {
+      padding: 8px 12px;
+      border-radius: 5px;
+      border: none;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+    .status {
+      margin-top: 10px;
+      padding: 10px;
+      background: #333;
+      border-radius: 5px;
+    }
+    .selected {
+      box-shadow: 0 0 10px 5px rgba(255, 255, 0, 0.7);
+    }
+    .possible-move {
+      background-color: rgba(0, 255, 0, 0.3);
+    }
+    .connection-status {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.7);
+      padding: 8px 12px;
+      border-radius: 5px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="player-info">
+      <h2>Oyuncu Bilgileri</h2>
+      <div id="player1">Sen: <span id="player1-name">Yükleniyor...</span></div>
+      <div id="player2">Rakip: <span id="player2-name">Bekleniyor...</span></div>
+      <div class="status" id="game-status">Bağlantı kuruluyor...</div>
+    </div>
+    
+    <div class="chess-board" id="chessboard"></div>
+    
+    <div class="chat-box">
+      <h2>Sohbet</h2>
+      <div class="messages" id="chat-messages"></div>
+      <div class="message-input">
+        <input type="text" id="message-input" placeholder="Mesaj yaz..." disabled>
+        <button id="send-message" disabled>Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="connection-status" id="connection-status">Bağlantı durumu: Bağlanıyor...</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // DOM elementleri
+      const chessboard = document.getElementById('chessboard');
+      const chatMessages = document.getElementById('chat-messages');
+      const messageInput = document.getElementById('message-input');
+      const sendMessageBtn = document.getElementById('send-message');
+      const player1Name = document.getElementById('player1-name');
+      const player2Name = document.getElementById('player2-name');
+      const gameStatus = document.getElementById('game-status');
+      const connectionStatus = document.getElementById('connection-status');
+
+      // Oyun durumu
+      let gameId = null;
+      let playerColor = null;
+      let currentTurn = null;
+      let selectedSquare = null;
+      let boardState = initializeEmptyBoard();
+      let username = null;
+
+      // Taş sembolleri
+      const pieceSymbols = {
+        'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚', 'p': '♟',
+        'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔', 'P': '♙',
+        '': ''
+      };
+
+      // Socket.io bağlantısı
+      const socket = io('https://5038d510-8d76-49c6-9299-81b1c1f5eae7-00-9pthznwwrk1v.pike.replit.dev:3000', {
+        reconnection: true,
+        reconnectionAttempts: 5,
+        reconnectionDelay: 1000
+      });
+
+      // Bağlantı olayları
+      socket.on('connect', () => {
+        console.log('Sunucuya bağlandı');
+        connectionStatus.textContent = 'Bağlantı durumu: Bağlandı';
+        
+        // Kullanıcı adını ayarla
+        username = localStorage.getItem('kullaniciAdi') || 'Misafir-' + Math.floor(Math.random() * 1000);
+        player1Name.textContent = username;
+        socket.emit('setUsername', username);
+        
+        // Kuyruğa katıl
+        socket.emit('joinQueue', {
+          playerId: username,
+          level: parseInt(localStorage.getItem('oyuncuSeviye') || '1')
+        });
+        
+        gameStatus.textContent = 'Rakip bekleniyor...';
+      });
+
+      socket.on('connect_error', (err) => {
+        console.error('Bağlantı hatası:', err);
+        connectionStatus.textContent = 'Bağlantı durumu: Hata - ' + (err.message || 'Sunucuya bağlanılamadı');
+      });
+
+      socket.on('disconnect', (reason) => {
+        console.log('Bağlantı kesildi:', reason);
+        connectionStatus.textContent = 'Bağlantı durumu: Kesildi';
+      });
+
+      // Tahta oluştur
+      function createBoard() {
+        chessboard.innerHTML = '';
+        const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+        
+        for (let row = 0; row < 8; row++) {
+          for (let col = 0; col < 8; col++) {
+            const square = document.createElement('div');
+            square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+            square.id = `${files[col]}${8-row}`;
+            square.dataset.row = row;
+            square.dataset.col = col;
+            square.addEventListener('click', () => handleSquareClick(square));
+            chessboard.appendChild(square);
+          }
+        }
+      }
+
+      // Tahtayı güncelle
+      function updateBoard(board) {
+        boardState = board;
+        
+        for (let row = 0; row < 8; row++) {
+          for (let col = 0; col < 8; col++) {
+            const square = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+            if (square) {
+              square.innerHTML = '';
+              
+              if (board[row][col]) {
+                const piece = document.createElement('div');
+                piece.className = 'piece';
+                piece.textContent = pieceSymbols[board[row][col]] || '';
+                piece.dataset.piece = board[row][col];
+                square.appendChild(piece);
+              }
+            }
+          }
+        }
+      }
+
+      // Boş tahta oluştur
+      function initializeEmptyBoard() {
+        return Array(8).fill().map(() => Array(8).fill(''));
+      }
+
+      // Kare tıklama
+      function handleSquareClick(square) {
+        if (!gameId || playerColor !== currentTurn) return;
+
+        const row = parseInt(square.dataset.row);
+        const col = parseInt(square.dataset.col);
+        
+        // Seçili kare yoksa ve taş varsa seç
+        if (!selectedSquare && boardState[row][col]) {
+          const piece = boardState[row][col];
+          
+          // Sadece kendi taşlarını seç
+          if ((playerColor === 'white' && piece === piece.toUpperCase()) || 
+              (playerColor === 'black' && piece === piece.toLowerCase())) {
+            selectedSquare = { row, col };
+            square.classList.add('selected');
+          }
+        } 
+        // Seçili kare varsa ve farklı bir kareye tıklandıysa
+        else if (selectedSquare && (selectedSquare.row !== row || selectedSquare.col !== col)) {
+          // Hamle yap
+          socket.emit('makeMove', {
+            gameId,
+            from: selectedSquare,
+            to: { row, col }
+          });
+          
+          // Seçimi temizle
+          document.querySelector('.selected')?.classList.remove('selected');
+          selectedSquare = null;
+        }
+      }
+
+      // Socket olayları
+      socket.on('gameStart', (data) => {
+        gameId = data.gameId;
+        playerColor = data.players[socket.id].color;
+        currentTurn = 'white';
+        
+        // Rakip bilgisini güncelle
+        const opponent = Object.values(data.players).find(p => p.username !== username);
+        player2Name.textContent = opponent.username;
+        
+        // Tahtayı güncelle
+        updateBoard(data.board);
+        
+        // Oyun durumunu güncelle
+        gameStatus.textContent = `Oyun başladı! (${playerColor === 'white' ? 'Beyaz' : 'Siyah'} sırası)`;
+        
+        // Sohbeti etkinleştir
+        messageInput.disabled = false;
+        sendMessageBtn.disabled = false;
+      });
+
+      socket.on('moveMade', (data) => {
+        updateBoard(data.board);
+        currentTurn = data.currentTurn;
+        gameStatus.textContent = `Sıra: ${currentTurn === 'white' ? 'Beyaz' : 'Siyah'}`;
+      });
+
+      socket.on('chatMessage', (msg) => {
+        const messageElement = document.createElement('div');
+        messageElement.textContent = `${msg.sender}: ${msg.text}`;
+        chatMessages.appendChild(messageElement);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      });
+
+      socket.on('gameOver', (result) => {
+        gameStatus.textContent = `Oyun bitti! ${result}`;
+        messageInput.disabled = true;
+        sendMessageBtn.disabled = true;
+      });
+
+      socket.on('error', (message) => {
+        alert(`Hata: ${message}`);
+      });
+
+      socket.on('queueUpdate', (data) => {
+        gameStatus.textContent = data.message + (data.playersInQueue ? ` (${data.playersInQueue} oyuncu kuyrukta)` : '');
+      });
+
+      // Mesaj gönderme
+      function sendMessage() {
+        const message = messageInput.value.trim();
+        if (message && gameId) {
+          socket.emit('chatMessage', message);
+          messageInput.value = '';
+        }
+      }
+
+      sendMessageBtn.addEventListener('click', sendMessage);
+      messageInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+      });
+
+      // İlk tahtayı oluştur
+      createBoard();
+      updateBoard(boardState);
+    });
+  </script>
+</body>
+</html>

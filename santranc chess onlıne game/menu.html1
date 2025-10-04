@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ChessMax Menü</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      background: url('arka-plan.jpg') no-repeat center center fixed;
+      background-size: cover;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 0;
+    }
+    .top-left {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid #888;
+      font-size: 0.9rem;
+      z-index: 2;
+      backdrop-filter: blur(4px);
+    }
+    .top-right {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      cursor: pointer;
+      z-index: 2;
+    }
+    .top-right svg {
+      width: 28px;
+      height: 28px;
+      fill: #ddd;
+      transition: 0.3s;
+    }
+    .top-right:hover svg {
+      fill: white;
+      transform: rotate(30deg);
+    }
+    h1 {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      z-index: 2;
+      text-shadow: 0 0 8px rgba(0,0,0,0.5);
+    }
+    .menu {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      width: 80%;
+      max-width: 320px;
+      z-index: 2;
+    }
+    button {
+      padding: 15px;
+      font-size: 1.1rem;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 16px;
+      color: white;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    button:hover {
+      background: rgba(255,255,255,0.2);
+      transform: scale(1.05);
+    }
+    .spinner {
+      border: 5px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top: 5px solid white;
+      width: 50px;
+      height: 50px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .connection-status {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(0,0,0,0.7);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      z-index: 3;
+    }
+    .status-connecting { color: #FFA500; }
+    .status-connected { color: #4CAF50; }
+    .status-error { color: #F44336; }
+  </style>
+</head>
+<body>
+  <div class="overlay"></div>
+  
+  <audio id="menuMuzigi" loop>
+    <source src="menu-music.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="tikSesi">
+    <source src="click.mp3" type="audio/mpeg">
+  </audio>
+
+  <div class="top-left" id="oyuncu-bilgisi">
+    Oyuncu: <span id="oyuncuAdi">Max</span><br>
+    Seviye: <span id="oyuncuSeviye">1</span> | Kupa: <span id="oyuncuKupa">1000</span>
+  </div>
+
+  <div class="top-right" id="ayarlarButonu">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+      <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>
+      <path d="M19.43 12.98a7.957 7.957 0 0 0 .07-1 7.957 7.957 0 0 0-.07-1l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.6-.22l-2.49 1a7.994 7.994 0 0 0-1.73-1L14.5 2.5a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.5l-.38 2.51c-.61.22-1.18.52-1.73 1l-2.49-1a.5.5 0 0 0-.6.22l-2 3.46a.5.5 0 0 0 .12.64L4.57 11a7.957 7.957 0 0 0-.07 1c0 .34.02.67.07 1l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .6.22l2.49-1c.55.48 1.12.88 1.73 1l.38 2.51a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5l.38-2.51c.61-.22 1.18-.52 1.73-1l2.49 1a.5.5 0 0 0 .6-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.65z"/>
+    </svg>
+  </div>
+
+  <h1>CHESSMAX</h1>
+
+  <div class="menu">
+    <button id="botlaOynaButonu">Bot'a Karşı Oyna</button>
+    <button id="onlineOynaButonu">Online Oyna</button>
+  </div>
+
+  <div id="connectionStatus" class="connection-status" style="display: none;">
+    Bağlantı durumu: <span id="statusText">Bağlanıyor...</span>
+  </div>
+
+  <!-- Socket.io Kütüphanesi -->
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const menuMuzigi = document.getElementById('menuMuzigi');
+      const tikSesi = document.getElementById('tikSesi');
+      const connectionStatus = document.getElementById('connectionStatus');
+      const statusText = document.getElementById('statusText');
+      
+      // SessionStorage'den ayarları yükle
+      let muzikAktif = sessionStorage.getItem('muzikAktif') !== 'false';
+      let sesEfektAktif = sessionStorage.getItem('sesEfektAktif') !== 'false';
+      let sesSeviyesi = sessionStorage.getItem('sesSeviyesi') || '0.5';
+      
+      // Müziği ayarla
+      menuMuzigi.volume = parseFloat(sesSeviyesi);
+      if (muzikAktif) {
+        menuMuzigi.play().catch(e => console.log("Müzik çalma hatası:", e));
+      } else {
+        menuMuzigi.pause();
+      }
+      
+      // Oyuncu bilgilerini yükle
+      const kullaniciAdi = localStorage.getItem("kullaniciAdi") || "Max";
+      document.getElementById("oyuncuAdi").textContent = kullaniciAdi;
+      
+      // Buton tıklama olayları
+      document.getElementById('botlaOynaButonu').addEventListener('click', () => {
+        if (sesEfektAktif) {
+          tikSesi.currentTime = 0;
+          tikSesi.play().catch(e => console.log("Ses efekti çalma hatası:", e));
+        }
+        window.location.href = 'loading.html';
+      });
+      
+      document.getElementById('onlineOynaButonu').addEventListener('click', () => {
+        if (sesEfektAktif) {
+          tikSesi.currentTime = 0;
+          tikSesi.play().catch(e => {});
+        }
+  
+        // Yükleme ekranını göster
+        const loadingScreen = document.createElement('div');
+        loadingScreen.innerHTML = `
+          <div style="
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+          ">
+            <div class="spinner"></div>
+            <p style="margin-top: 20px; font-size: 1.2rem;">Rakip aranıyor...</p>
+            <button id="cancel-search" style="margin-top: 20px; padding: 10px 20px; background: #f44336; color: white; border: none; border-radius: 5px; cursor: pointer;">Aramayı İptal Et</button>
+          </div>
+        `;
+        document.body.appendChild(loadingScreen);
+        
+        // Bağlantı durumunu göster
+        connectionStatus.style.display = 'block';
+        statusText.textContent = 'Bağlanıyor...';
+        connectionStatus.className = 'connection-status status-connecting';
+        
+        // Socket.io bağlantısını başlat (PORT NUMARASI EKLENDİ)
+        const socket = io('https://5038d510-8d76-49c6-9299-81b1c1f5eae7-00-9pthznwwrk1v.pike.replit.dev:3000', {
+          reconnectionAttempts: 5,
+          timeout: 10000
+        });
+        
+        // Bağlantı olayları
+        socket.on('connect', () => {
+          console.log('Sunucuya bağlandı!');
+          statusText.textContent = 'Bağlandı';
+          connectionStatus.className = 'connection-status status-connected';
+          
+          // Sunucuya katılma isteği gönder
+          socket.emit('joinQueue', { 
+            playerId: kullaniciAdi,
+            level: document.getElementById("oyuncuSeviye").textContent
+          });
+        });
+        
+        socket.on('connect_error', (err) => {
+          console.error('Bağlantı hatası:', err);
+          statusText.textContent = 'Bağlantı hatası: ' + err.message;
+          connectionStatus.className = 'connection-status status-error';
+        });
+        
+        socket.on('disconnect', (reason) => {
+          console.log('Bağlantı kesildi:', reason);
+          statusText.textContent = 'Bağlantı kesildi';
+          connectionStatus.className = 'connection-status status-error';
+        });
+        
+        // Oyun başladığında yönlendir
+        socket.on('gameStart', (gameId) => {
+          console.log('Oyun başladı! ID:', gameId);
+          window.location.href = `online.html?gameId=${gameId}`;
+        });
+        
+        // Hata durumunda uyarı göster
+        socket.on('error', (message) => {
+          console.error('Sunucu hatası:', message);
+          alert(`Hata: ${message}`);
+          document.body.removeChild(loadingScreen);
+        });
+        
+        // Kuyruk durumu güncellemesi
+        socket.on('queueUpdate', (data) => {
+          console.log('Kuyruk durumu:', data);
+          const loadingText = loadingScreen.querySelector('p');
+          if (loadingText) {
+            loadingText.textContent = `Rakip aranıyor... (${data.playersInQueue} oyuncu kuyrukta)`;
+          }
+        });
+        
+        // İptal butonu
+        document.getElementById('cancel-search').addEventListener('click', () => {
+          socket.emit('leaveQueue');
+          document.body.removeChild(loadingScreen);
+          connectionStatus.style.display = 'none';
+        });
+      });
+      
+      // Ayarlar butonu
+      document.getElementById('ayarlarButonu').addEventListener('click', () => {
+        if (sesEfektAktif) {
+          tikSesi.currentTime = 0;
+          tikSesi.play().catch(e => console.log("Ses efekti çalma hatası:", e));
+        }
+        sessionStorage.setItem('muzikAktif', muzikAktif.toString());
+        sessionStorage.setItem('sesEfektAktif', sesEfektAktif.toString());
+        sessionStorage.setItem('sesSeviyesi', sesSeviyesi);
+        setTimeout(() => {
+          window.location.href = 'settings.html';
+        }, 300);
+      });
+      
+      // Sayfa görünür olduğunda müziği kontrol et
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && muzikAktif && menuMuzigi.paused) {
+          menuMuzigi.play().catch(e => console.log("Müzik çalma hatası:", e));
+        }
+      });
+    });
+  </script>
+</body>
+</html>

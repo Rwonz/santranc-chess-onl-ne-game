@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ayarlar</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: url('arka-plan.jpg') no-repeat center center fixed;
+      background-size: cover;
+      position: relative;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 0;
+    }
+    .container {
+      z-index: 1;
+      background: rgba(255,255,255,0.05);
+      padding: 30px;
+      border-radius: 16px;
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+      max-width: 400px;
+      width: 90%;
+      animation: fadeIn 0.5s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 25px;
+      font-size: 2rem;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    }
+    label {
+      display: block;
+      margin-top: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #eee;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255,255,255,0.1);
+      color: white;
+      font-size: 1rem;
+      margin-bottom: 15px;
+      border: 1px solid rgba(255,255,255,0.2);
+      transition: all 0.3s ease;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      background: rgba(255,255,255,0.15);
+      border-color: rgba(255,255,255,0.4);
+    }
+    select {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255,255,255,0.1);
+      color: white;
+      font-size: 1rem;
+      margin-bottom: 15px;
+      border: 1px solid rgba(255,255,255,0.2);
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3e%3cpath d='M7 10l5 5 5-5z'/%3e%3c/svg%3e");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 20px;
+    }
+    .toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 15px 0;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .toggle span {
+      font-weight: 500;
+      color: #eee;
+    }
+    .toggle input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 50px;
+      height: 26px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 13px;
+      position: relative;
+      cursor: pointer;
+      outline: none;
+      transition: all 0.3s ease;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .toggle input[type="checkbox"]:checked {
+      background: #4CAF50;
+    }
+    .toggle input[type="checkbox"]::before {
+      content: '';
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: white;
+      top: 1px;
+      left: 2px;
+      transition: all 0.3s ease;
+    }
+    .toggle input[type="checkbox"]:checked::before {
+      left: calc(100% - 24px);
+    }
+    .buttons {
+      display: flex;
+      gap: 15px;
+      margin-top: 30px;
+    }
+    .btn {
+      flex: 1;
+      padding: 14px;
+      font-size: 1.05rem;
+      border-radius: 12px;
+      border: none;
+      color: white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 500;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    #kaydetBtn {
+      background: linear-gradient(135deg, #4CAF50, #2E7D32);
+    }
+    #iptalBtn {
+      background: linear-gradient(135deg, #f44336, #c62828);
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .btn:active {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="overlay"></div>
+  
+  <audio id="menuMuzigi" loop>
+    <source src="menu-music.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="tikSesi">
+    <source src="click.mp3" type="audio/mpeg">
+  </audio>
+
+  <div class="container">
+    <h2>AYARLAR</h2>
+    
+    <label for="kullaniciAdi">Kullanıcı Adı</label>
+    <input type="text" id="kullaniciAdi" placeholder="Kullanıcı adınızı girin...">
+    
+    <label>Ses Ayarları</label>
+    <div class="toggle">
+      <span>Müzik</span>
+      <input type="checkbox" id="muzikToggle">
+    </div>
+    
+    <div class="toggle">
+      <span>Ses Efektleri</span>
+      <input type="checkbox" id="sesEfektToggle">
+    </div>
+    
+    <label for="sesSeviyesi">Ses Seviyesi</label>
+    <select id="sesSeviyesi">
+      <option value="0.2">Düşük</option>
+      <option value="0.5" selected>Orta</option>
+      <option value="1.0">Yüksek</option>
+    </select>
+    
+    <div class="buttons">
+      <button class="btn" id="kaydetBtn">KAYDET</button>
+      <button class="btn" id="iptalBtn">İPTAL</button>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const menuMuzigi = document.getElementById('menuMuzigi');
+      const tikSesi = document.getElementById('tikSesi');
+      
+      // Ayarları yükle (DEĞİŞTİRİLDİ)
+      let muzikAktif = sessionStorage.getItem('muzikAktif') !== 'false';
+      let sesEfektAktif = sessionStorage.getItem('sesEfektAktif') !== 'false';
+      const sesSeviyesi = sessionStorage.getItem('sesSeviyesi') || '0.5';
+      const kullaniciAdi = localStorage.getItem('kullaniciAdi') || '';
+      
+      // UI'yı güncelle (DEĞİŞTİRİLDİ)
+      document.getElementById('muzikToggle').checked = muzikAktif;
+      document.getElementById('sesEfektToggle').checked = sesEfektAktif;
+      document.getElementById('sesSeviyesi').value = sesSeviyesi;
+      document.getElementById('kullaniciAdi').value = kullaniciAdi;
+      
+      // Müziği ayarla (DEĞİŞTİRİLDİ)
+      menuMuzigi.volume = parseFloat(sesSeviyesi);
+      if (muzikAktif) {
+        menuMuzigi.play().catch(e => console.log("Müzik çalma hatası:", e));
+      }
+
+      // Kaydet butonu (DEĞİŞTİRİLDİ)
+      document.getElementById('kaydetBtn').addEventListener('click', () => {
+        const yeniMuzikAktif = document.getElementById('muzikToggle').checked;
+        const yeniSesEfektAktif = document.getElementById('sesEfektToggle').checked;
+        const yeniSesSeviyesi = document.getElementById('sesSeviyesi').value;
+        const yeniKullaniciAdi = document.getElementById('kullaniciAdi').value.trim();
+        
+        // String olarak kaydet (DEĞİŞTİRİLDİ)
+        sessionStorage.setItem('muzikAktif', yeniMuzikAktif.toString());
+        sessionStorage.setItem('sesEfektAktif', yeniSesEfektAktif.toString());
+        sessionStorage.setItem('sesSeviyesi', yeniSesSeviyesi);
+        localStorage.setItem('kullaniciAdi', yeniKullaniciAdi || 'Max');
+        
+        // Müziği güncelle (DEĞİŞTİRİLDİ)
+        menuMuzigi.volume = parseFloat(yeniSesSeviyesi);
+        if (yeniMuzikAktif) {
+          menuMuzigi.play().catch(e => console.log("Müzik çalma hatası:", e));
+        } else {
+          menuMuzigi.pause();
+        }
+        
+        // Ses efekti çal
+        if (sesEfektAktif) {
+          tikSesi.currentTime = 0;
+          tikSesi.play().catch(e => console.log("Ses efekti çalma hatası:", e));
+        }
+        
+        // Ana menüye dön
+        setTimeout(() => {
+          window.history.back();
+        }, 300);
+      });
+      
+      // İptal butonu
+      document.getElementById('iptalBtn').addEventListener('click', () => {
+        if (sesEfektAktif) {
+          tikSesi.currentTime = 0;
+          tikSesi.play().catch(e => console.log("Ses efekti çalma hatası:", e));
+        }
+        window.history.back();
+      });
+      
+      // Toggle değişikliklerinde anında müziği güncelle
+      document.getElementById('muzikToggle').addEventListener('change', (e) => {
+        if (e.target.checked) {
+          menuMuzigi.play().catch(e => console.log("Müzik çalma hatası:", e));
+        } else {
+          menuMuzigi.pause();
+        }
+      });
+    });
+  </script>
+</body>
+</html>

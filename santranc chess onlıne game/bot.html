@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+
+<html lang="tr">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>2B Satranç Oyunu</title>
+<style>
+    html { height: 100vh; overflow: hidden; }
+    body {
+        height: 100vh;
+        overflow-y: hidden;
+        font-family: 'Arial', sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden;
+        position: relative;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        justify-content: center; /* Ekranı dikeyde ortalar */
+    }
+    
+    body::before {
+        content: '';
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: url('https://images.unsplash.com/photo-1542779283-429940ce8336?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80') center/cover no-repeat;
+        filter: blur(8px);
+        opacity: 0.7;
+        z-index: -1;
+    }
+    
+    .game-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        margin-top: -40px; /* İçeriği biraz daha yukarı kaydırır */
+        padding-bottom: 20px;
+    }
+    
+    h1 {
+        color: white;
+        margin-bottom: 15px;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    .controls {
+        margin-bottom: 15px;
+        display: flex;
+        gap: 15px;
+        align-items: center;
+    }
+    
+    select {
+        padding: 8px 15px;
+        font-size: 16px;
+        border-radius: 4px;
+        border: 1px solid rgba(255,255,255,0.3);
+        background: rgba(255,255,255,0.2);
+        color: white;
+        backdrop-filter: blur(5px);
+    }
+    
+    select option {
+        background: rgba(0,0,0,0.8);
+        color: white;
+    }
+    
+    button {
+        padding: 8px 15px;
+        font-size: 16px;
+        border-radius: 4px;
+        border: 1px solid rgba(255,255,255,0.3);
+        background: rgba(255,255,255,0.2);
+        color: white;
+        cursor: pointer;
+        transition: all 0.3s;
+        backdrop-filter: blur(5px);
+    }
+    
+    button:hover {
+        background: rgba(255,255,255,0.3);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    
+    .chess-board {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        width: 90vmin;
+        height: 90vmin;
+        max-width: 480px;
+        max-height: 480px;
+        border: 2px solid rgba(255,255,255,0.3);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(5px);
+        background: rgba(255,255,255,0.1);
+    }
+    
+    .square {
+        aspect-ratio: 1 / 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        position: relative;
+    }
+    
+    .light {
+        background-color: rgba(240, 217, 181, 0.8);
+    }
+    
+    .dark {
+        background-color: rgba(181, 136, 99, 0.8);
+    }
+    
+    .piece {
+        width: 80%;
+        height: 80%;
+        background-size: contain;
+        background-repeat: no-repeat;
+        background-position: center;
+        cursor: pointer;
+        z-index: 10;
+        transition: transform 0.2s;
+    }
+    
+    .piece:hover {
+        transform: scale(1.1);
+    }
+    
+    .selected {
+        box-shadow: 0 0 10px 5px rgba(255, 215, 0, 0.7);
+    }
+    
+    .possible-move {
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        background-color: rgba(0, 255, 0, 0.5);
+        border-radius: 50%;
+        z-index: 5;
+    }
+    
+    .move-animation {
+        transition: all 0.3s ease-in-out;
+    }
+    
+    .capture-animation {
+        animation: capture 0.4s ease-out;
+    }
+    
+    @keyframes capture {
+        0% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.3); opacity: 0.7; }
+        100% { transform: scale(0); opacity: 0; }
+    }
+    
+    .status {
+        margin-top: 15px;
+        font-size: 18px;
+        font-weight: bold;
+        color: white;
+        min-height: 27px;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    
+    .coordinates {
+        position: absolute;
+        font-size: 12px;
+        pointer-events: none;
+        color: rgba(0,0,0,0.7);
+    }
+    
+    .file-coords {
+        bottom: 2px;
+        right: 4px;
+    }
+    
+    .rank-coords {
+        top: 2px;
+        left: 4px;
+    }
+    
+    /* Win Screen Styles */
+    .win-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.8);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.5s ease;
+    }
+    
+    .win-screen.show {
+        opacity: 1;
+        visibility: visible;
+    }
+    
+    .win-content {
+        background: rgba(255,255,255,0.1);
+        padding: 30px;
+        border-radius: 10px;
+        text-align: center;
+        max-width: 80%;
+        transform: scale(0.7);
+        transition: transform 0.5s ease;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,255,255,0.2);
+    }
+    
+    .win-screen.show .win-content {
+        transform: scale(1);
+    }
+    
+    .win-title {
+        font-size: 2.5rem;
+        margin-bottom: 20px;
+        color: white;
+        text-transform: uppercase;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    .win-message {
+        font-size: 1.5rem;
+        margin-bottom: 20px;
+        color: white;
+    }
+    
+    .win-button {
+        background: rgba(255,255,255,0.2);
+        color: white;
+        border: 1px solid rgba(255,255,255,0.3);
+        padding: 12px 25px;
+        font-size: 1.2rem;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+        backdrop-filter: blur(5px);
+    }
+    
+    .win-button:hover {
+        background: rgba(255,255,255,0.3);
+        transform: translateY(-3px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    
+    .confetti {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background-color: #f00;
+        opacity: 0;
+    }
+    
+    @keyframes confetti-fall {
+        0% {
+            transform: translateY(-100vh) rotate(0deg);
+            opacity: 1;
+        }
+        100% {
+            transform: translateY(100vh) rotate(360deg);
+            opacity: 0;
+        }
+    }
+    
+    .confetti {
+        animation: confetti-fall 3s linear forwards;
+    }
+    
+    .menu-button {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        padding: 10px 15px;
+        background: rgba(255,255,255,0.2);
+        color: white;
+        border: 1px solid rgba(255,255,255,0.3);
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.3s;
+        backdrop-filter: blur(5px);
+        z-index: 50;
+    }
+    
+    .menu-button:hover {
+        background: rgba(255,255,255,0.3);
+        transform: translateY(-2px);
+    }
+
+    /* Pause Menu Styles */
+    .pause-menu {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.8);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.5s ease;
+    }
+    
+    .pause-menu.show {
+        opacity: 1;
+        visibility: visible;
+    }
+    
+    .pause-content {
+        background: rgba(255,255,255,0.1);
+        padding: 30px;
+        border-radius: 10px;
+        text-align: center;
+        max-width: 80%;
+        transform: scale(0.7);
+        transition: transform 0.5s ease;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,255,255,0.2);
+    }
+    
+    .pause-menu.show .pause-content {
+        transform: scale(1);
+    }
+    
+    .pause-title {
+        font-size: 2.5rem;
+        margin-bottom: 20px;
+        color: white;
+        text-transform: uppercase;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    .pause-buttons {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        width: 100%;
+    }
+    
+    .pause-button {
+        background: rgba(255,255,255,0.2);
+        color: white;
+        border: 1px solid rgba(255,255,255,0.3);
+        padding: 12px 25px;
+        font-size: 1.2rem;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+        backdrop-filter: blur(5px);
+        width: 100%;
+    }
+    
+    .pause-button:hover {
+        background: rgba(255,255,255,0.3);
+        transform: translateY(-3px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+</style>
+</head>
+<body>
+<button class="menu-button" id="settings-button">Ayarlar</button>
+<div class="game-container">
+<h1 style="font-size: 28px; display: flex; align-items: center; gap: 10px;">
+<span style="font-weight: bold; color: white;">CHESSMAX</span>
+<span style="font-size: 20px; color: rgba(255,255,255,0.8);">| Satranç</span>
+</h1>
+<div class="controls">
+<label for="difficulty" style="color: white;">Zorluk Seviyesi:</label>
+<select id="difficulty">
+<option value="1">Kolay</option>
+<option selected="" value="2">Orta</option>
+<option value="3">Zor</option>
+</select>
+<button id="new-game">Yeni Oyun</button>
+</div>
+<div class="chess-board" id="board"></div>
+<div class="status" id="status">Beyaz oyuncunun hamle sırası</div>
+<div id="custom-buttons" style="margin-top: 20px; display: flex; gap: 15px; justify-content: center;">
+<button id="undo-button" style="padding: 10px 20px; font-size: 16px; border-radius: 6px; border: none; background-color: rgba(255,255,255,0.3); color: white; backdrop-filter: blur(5px); cursor: pointer;">Geri Al</button>
+<button id="hint-button" style="padding: 10px 20px; font-size: 16px; border-radius: 6px; border: none; background-color: rgba(255,255,255,0.3); color: white; backdrop-filter: blur(5px); cursor: pointer;">İpucu</button>
+</div>
+
+</div>
+<!-- Win Screen -->
+<div class="win-screen" id="win-screen">
+<div class="win-content">
+<h2 class="win-title">Tebrikler!</h2>
+<p class="win-message" id="win-message">Beyaz oyuncu kazandı!</p>
+<button class="win-button" id="win-button">Yeni Oyun</button>
+<button class="win-button" id="win-menu-button">Ana Menü</button>
+</div>
+</div>
+<!-- Pause Menu -->
+<div class="pause-menu" id="pause-menu">
+<div class="pause-content">
+<h2 class="pause-title">Oyun Duraklatıldı</h2>
+<div class="pause-buttons">
+<button class="pause-button" id="resume-button">Devam Et</button>
+<button class="pause-button" id="new-game-pause">Yeni Oyun</button>
+<button class="pause-button" id="change-difficulty">Zorluk Seviyesi</button>
+<button class="pause-button" id="main-menu-pause">Ana Menü</button>
+</div>
+</div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Oyun durumu
+        const gameState = {
+            board: Array(8).fill().map(() => Array(8).fill(null)),
+            selectedPiece: null,
+            possibleMoves: [],
+            currentPlayer: 'white',
+            gameOver: false,
+            difficulty: 2,
+            moveCount: 0,
+            isPaused: false
+        };
+        
+        // DOM elementleri
+        const boardElement = document.getElementById('board');
+        const statusElement = document.getElementById('status');
+        const difficultySelect = document.getElementById('difficulty');
+        const newGameButton = document.getElementById('new-game');
+        const winScreen = document.getElementById('win-screen');
+        const winMessage = document.getElementById('win-message');
+        const winButton = document.getElementById('win-button');
+        const winMenuButton = document.getElementById('win-menu-button');
+        const settingsButton = document.getElementById('settings-button');
+        const pauseMenu = document.getElementById('pause-menu');
+        const resumeButton = document.getElementById('resume-button');
+        const newGamePauseButton = document.getElementById('new-game-pause');
+        const changeDifficultyButton = document.getElementById('change-difficulty');
+        const mainMenuPauseButton = document.getElementById('main-menu-pause');
+        
+        // Buton event listener'ları
+        newGameButton.addEventListener('click', startNewGame);
+        winButton.addEventListener('click', startNewGame);
+        winMenuButton.addEventListener('click', () => {
+            window.location.href = "menu.html";
+        });
+        settingsButton.addEventListener('click', togglePauseMenu);
+        resumeButton.addEventListener('click', togglePauseMenu);
+        newGamePauseButton.addEventListener('click', () => {
+            togglePauseMenu();
+            
+        const moveHistory = [];
+
+        const oldMakeMove = makeMove;
+makeMove = function(fromRow, fromCol, toRow, toCol) {
+    const piece = gameState.board[fromRow][fromCol];
+    moveHistory.push({
+        fromRow,
+        fromCol,
+        toRow,
+        toCol,
+        movedPiece: { ...piece },
+        capturedPiece: gameState.board[toRow][toCol] ? { ...gameState.board[toRow][toCol] } : null,
+        currentPlayer: gameState.currentPlayer
+    });
+    oldMakeMove(fromRow, fromCol, toRow, toCol);
+    playMoveSound();
+}
+
+        document.getElementById("undo-button").addEventListener("click", function () {
+    if (moveHistory.length < 2 || gameState.gameOver || gameState.isPaused) return;
+
+    for (let i = 0; i < 2; i++) {
+        const last = moveHistory.pop();
+        gameState.board[last.fromRow][last.fromCol] = last.movedPiece;
+        gameState.board[last.toRow][last.toCol] = last.capturedPiece;
+        gameState.currentPlayer = last.currentPlayer;
+    }
+
+    gameState.selectedPiece = null;
+    gameState.possibleMoves = [];
+    updateBoard();
+});
+
+        document.getElementById("hint-button").addEventListener("click", function () {
+            if (gameState.currentPlayer !== 'white' || gameState.gameOver || gameState.isPaused) return;
+            const hints = [];
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const piece = gameState.board[row][col];
+                    if (piece && piece.color === 'white') {
+                        const moves = getPossibleMoves(row, col, piece.type, piece.color);
+                        for (const move of moves) {
+                            hints.push({ from: {row, col}, to: move });
+                        }
+                    }
+                }
+            }
+            if (hints.length > 0) {
+                const randomHint = hints[Math.floor(Math.random() * hints.length)];
+                const square = document.querySelector(`.square[data-row="${randomHint.to.row}"][data-col="${randomHint.to.col}"]`);
+                const hintMark = document.createElement("div");
+                hintMark.className = "possible-move";
+                hintMark.style.backgroundColor = "rgba(0,0,255,0.5)";
+                square.appendChild(hintMark);
+                setTimeout(() => hintMark.remove(), 1500);
+            }
+        });
+        
+startNewGame();
+        });
+        changeDifficultyButton.addEventListener('click', () => {
+            togglePauseMenu();
+            difficultySelect.focus();
+        });
+        mainMenuPauseButton.addEventListener('click', () => {
+            window.location.href = "menu.html";
+        });
+        
+        // Zorluk seviyesi değişikliği
+        difficultySelect.addEventListener('change', function() {
+            gameState.difficulty = parseInt(this.value);
+        });
+        
+        // Duraklatma menüsünü aç/kapat
+        function togglePauseMenu() {
+            gameState.isPaused = !gameState.isPaused;
+            if (gameState.isPaused) {
+                pauseMenu.classList.add('show');
+            } else {
+                pauseMenu.classList.remove('show');
+            }
+        }
+        
+        // Tahtayı oluştur
+        function createBoard() {
+            boardElement.innerHTML = '';
+            
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const square = document.createElement('div');
+                    square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+                    square.dataset.row = row;
+                    square.dataset.col = col;
+                    
+                    // Koordinatları ekle
+                    if (row === 7) {
+                        const fileCoord = document.createElement('div');
+                        fileCoord.className = 'coordinates file-coords';
+                        fileCoord.textContent = String.fromCharCode(97 + col);
+                        square.appendChild(fileCoord);
+                    }
+                    
+                    if (col === 0) {
+                        const rankCoord = document.createElement('div');
+                        rankCoord.className = 'coordinates rank-coords';
+                        rankCoord.textContent = 8 - row;
+                        square.appendChild(rankCoord);
+                    }
+                    
+                    square.addEventListener('click', () => handleSquareClick(row, col));
+                    boardElement.appendChild(square);
+                }
+            }
+            
+            updateBoard();
+        }
+        
+        // Tahtayı güncelle
+        function updateBoard() {
+            // Önceki olası hamleleri temizle
+            document.querySelectorAll('.possible-move').forEach(el => el.remove());
+            
+            // Tüm kareleri güncelle
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const square = document.querySelector(`.square[data-row="${row}"][data-col="${col}"]`);
+                    square.innerHTML = '';
+                    
+                    // Koordinatları tekrar ekle (silindiği için)
+                    if (row === 7) {
+                        const fileCoord = document.createElement('div');
+                        fileCoord.className = 'coordinates file-coords';
+                        fileCoord.textContent = String.fromCharCode(97 + col);
+                        square.appendChild(fileCoord);
+                    }
+                    
+                    if (col === 0) {
+                        const rankCoord = document.createElement('div');
+                        rankCoord.className = 'coordinates rank-coords';
+                        rankCoord.textContent = 8 - row;
+                        square.appendChild(rankCoord);
+                    }
+                    
+                    // Taşı ekle
+                    const piece = gameState.board[row][col];
+                    if (piece) {
+                        const pieceElement = document.createElement('div');
+                        pieceElement.className = 'piece';
+                        pieceElement.style.backgroundImage = `url(${getPieceImage(piece.type, piece.color)})`;
+                        pieceElement.dataset.row = row;
+                        pieceElement.dataset.col = col;
+                        
+                        // Seçili taşı işaretle
+                        if (gameState.selectedPiece && 
+                            gameState.selectedPiece.row === row && 
+                            gameState.selectedPiece.col === col) {
+                            pieceElement.classList.add('selected');
+                        }
+                        
+                        square.appendChild(pieceElement);
+                    }
+                }
+            }
+            
+            // Olası hamleleri göster
+            gameState.possibleMoves.forEach(move => {
+                const square = document.querySelector(`.square[data-row="${move.row}"][data-col="${move.col}"]`);
+                const moveIndicator = document.createElement('div');
+                moveIndicator.className = 'possible-move';
+                square.appendChild(moveIndicator);
+            });
+            
+            // Oyun durumunu güncelle
+            updateStatus();
+        }
+        
+        // Taş görselini al
+        function getPieceImage(type, color) {
+            const images = {
+                'white': {
+                    'pawn': 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg',
+                    'rook': 'https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg',
+                    'knight': 'https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg',
+                    'bishop': 'https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg',
+                    'queen': 'https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg',
+                    'king': 'https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg'
+                },
+                'black': {
+                    'pawn': 'https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg',
+                    'rook': 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg',
+                    'knight': 'https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg',
+                    'bishop': 'https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg',
+                    'queen': 'https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg',
+                    'king': 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg'
+                }
+            };
+            return images[color][type];
+        }
+        
+        // Oyun durumunu güncelle
+        function updateStatus() {
+            if (gameState.gameOver) {
+                statusElement.textContent = gameState.currentPlayer === 'white' ? 
+                    'Siyah kazandı!' : 'Beyaz kazandı!';
+                return;
+            }
+            
+            if (gameState.isPaused) {
+                statusElement.textContent = 'Oyun duraklatıldı';
+                return;
+            }
+            
+            statusElement.textContent = gameState.currentPlayer === 'white' ? 
+                'Beyaz oyuncunun hamle sırası' : 'Bilgisayar düşünüyor...';
+            
+            // Bilgisayarın hamlesi
+            if (gameState.currentPlayer === 'black' && !gameState.gameOver && !gameState.isPaused) {
+                setTimeout(computerMove, 500);
+            }
+        }
+        
+        // Kare tıklama işlemi
+        function handleSquareClick(row, col) {
+            if (gameState.gameOver || gameState.isPaused || gameState.currentPlayer === 'black') return;
+            
+            const piece = gameState.board[row][col];
+            
+            // Eğer bir taş seçiliyse ve bu taş oyuncunun taşıysa
+            if (piece && piece.color === gameState.currentPlayer) {
+                // Taşı seç
+                gameState.selectedPiece = { row, col, type: piece.type, color: piece.color };
+                gameState.possibleMoves = getPossibleMoves(row, col, piece.type, piece.color);
+                updateBoard();
+            } 
+            // Eğer bir taş seçiliyse ve boş bir kareye veya rakibin taşına tıklanmışsa
+            else if (gameState.selectedPiece) {
+                // Hamle yapılabilir mi kontrol et
+                const move = gameState.possibleMoves.find(m => m.row === row && m.col === col);
+                if (move) {
+                    makeMove(gameState.selectedPiece.row, gameState.selectedPiece.col, row, col);
+                }
+            }
+        }
+        
+        // Hamle yap
+        function makeMove(fromRow, fromCol, toRow, toCol) {
+            const piece = gameState.board[fromRow][fromCol];
+            gameState.moveCount++;
+            
+            // Animasyon için
+            const fromSquare = document.querySelector(`.square[data-row="${fromRow}"][data-col="${fromCol}"] .piece`);
+            const toSquare = document.querySelector(`.square[data-row="${toRow}"][data-col="${toCol}"]`);
+            
+            if (fromSquare) {
+                fromSquare.classList.add('move-animation');
+                fromSquare.style.transform = `translate(${(toCol - fromCol) * 60}px, ${(toRow - fromRow) * 60}px)`;
+            }
+            
+            // Eğer hedef karede taş varsa (yenme)
+            if (gameState.board[toRow][toCol]) {
+                const capturedPiece = document.querySelector(`.square[data-row="${toRow}"][data-col="${toCol}"] .piece`);
+                if (capturedPiece) {
+                    capturedPiece.classList.add('capture-animation');
+                }
+            }
+            
+            // Tahtayı güncelle
+            setTimeout(() => {
+                // Taşı hareket ettir
+                gameState.board[toRow][toCol] = piece;
+                gameState.board[fromRow][fromCol] = null;
+                
+                // Piyon terfisi (basitleştirilmiş)
+                if (piece.type === 'pawn' && ((piece.color === 'white' && toRow === 0) || (piece.color === 'black' && toRow === 7))) {
+                    piece.type = 'queen';
+                }
+                
+                // Seçimi temizle
+                gameState.selectedPiece = null;
+                gameState.possibleMoves = [];
+                
+                // Oyuncuyu değiştir
+                gameState.currentPlayer = gameState.currentPlayer === 'white' ? 'black' : 'white';
+                
+                // Oyun bitti mi kontrol et
+                checkGameOver();
+                
+                // Tahtayı güncelle
+                updateBoard();
+    playMoveSound();
+            }, 300);
+        }
+        
+        // Olası hamleleri hesapla (basitleştirilmiş)
+        function getPossibleMoves(row, col, type, color) {
+            const moves = [];
+            const opponentColor = color === 'white' ? 'black' : 'white';
+            
+            switch (type) {
+                case 'pawn':
+                    // Piyon hareketi (basitleştirilmiş)
+                    const direction = color === 'white' ? -1 : 1;
+                    
+                    // İleri hareket
+                    if (isValidSquare(row + direction, col) && !gameState.board[row + direction][col]) {
+                        moves.push({ row: row + direction, col });
+                        
+                        // Başlangıç konumundaysa 2 kare ilerleyebilir
+                        if ((color === 'white' && row === 6) || (color === 'black' && row === 1)) {
+                            if (!gameState.board[row + 2*direction][col]) {
+                                moves.push({ row: row + 2*direction, col });
+                            }
+                        }
+                    }
+                    
+                    // Çapraz yeme
+                    for (const dc of [-1, 1]) {
+                        if (isValidSquare(row + direction, col + dc)) {
+                            const target = gameState.board[row + direction][col + dc];
+                            if (target && target.color === opponentColor) {
+                                moves.push({ row: row + direction, col: col + dc });
+                            }
+                        }
+                    }
+                    break;
+                    
+                case 'rook':
+                    // Kale hareketi
+                    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                        for (let i = 1; i < 8; i++) {
+                            const newRow = row + i*dr;
+                            const newCol = col + i*dc;
+                            
+                            if (!isValidSquare(newRow, newCol)) break;
+                            
+                            if (!gameState.board[newRow][newCol]) {
+                                moves.push({ row: newRow, col: newCol });
+                            } else {
+                                if (gameState.board[newRow][newCol].color === opponentColor) {
+                                    moves.push({ row: newRow, col: newCol });
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                    
+                case 'knight':
+                    // At hareketi
+                    for (const [dr, dc] of [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]]) {
+                        const newRow = row + dr;
+                        const newCol = col + dc;
+                        
+                        if (isValidSquare(newRow, newCol)) {
+                            if (!gameState.board[newRow][newCol] || gameState.board[newRow][newCol].color === opponentColor) {
+                                moves.push({ row: newRow, col: newCol });
+                            }
+                        }
+                    }
+                    break;
+                    
+                case 'bishop':
+                    // Fil hareketi
+                    for (const [dr, dc] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+                        for (let i = 1; i < 8; i++) {
+                            const newRow = row + i*dr;
+                            const newCol = col + i*dc;
+                            
+                            if (!isValidSquare(newRow, newCol)) break;
+                            
+                            if (!gameState.board[newRow][newCol]) {
+                                moves.push({ row: newRow, col: newCol });
+                            } else {
+                                if (gameState.board[newRow][newCol].color === opponentColor) {
+                                    moves.push({ row: newRow, col: newCol });
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                    
+                case 'queen':
+                    // Vezir hareketi (kale + fil)
+                    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+                        for (let i = 1; i < 8; i++) {
+                            const newRow = row + i*dr;
+                            const newCol = col + i*dc;
+                            
+                            if (!isValidSquare(newRow, newCol)) break;
+                            
+                            if (!gameState.board[newRow][newCol]) {
+                                moves.push({ row: newRow, col: newCol });
+                            } else {
+                                if (gameState.board[newRow][newCol].color === opponentColor) {
+                                    moves.push({ row: newRow, col: newCol });
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                    
+                case 'king':
+                    // Şah hareketi (basitleştirilmiş, rok yok)
+                    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+                        const newRow = row + dr;
+                        const newCol = col + dc;
+                        
+                        if (isValidSquare(newRow, newCol)) {
+                            if (!gameState.board[newRow][newCol] || gameState.board[newRow][newCol].color === opponentColor) {
+                                moves.push({ row: newRow, col: newCol });
+                            }
+                        }
+                    }
+                    break;
+            }
+            
+            return moves;
+        }
+        
+        // Kare tahta içinde mi kontrol et
+        function isValidSquare(row, col) {
+            return row >= 0 && row < 8 && col >= 0 && col < 8;
+        }
+        
+        // Bilgisayar hamlesi
+        function computerMove() {
+            if (gameState.gameOver || gameState.isPaused) return;
+            
+            // Tüm olası hamleleri bul
+            const allMoves = [];
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const piece = gameState.board[row][col];
+                    if (piece && piece.color === 'black') {
+                        const moves = getPossibleMoves(row, col, piece.type, piece.color);
+                        moves.forEach(move => {
+                            allMoves.push({
+                                from: { row, col },
+                                to: { row: move.row, col: move.col },
+                                piece: piece
+                            });
+                        });
+                    }
+                }
+            }
+            
+            if (allMoves.length === 0) {
+                // Şah mat veya pat
+                gameState.gameOver = true;
+                showWinScreen('white');
+                updateBoard();
+                return;
+            }
+            
+            // Zorluk seviyesine göre hamle seç
+            let selectedMove;
+            
+            if (gameState.difficulty === 1) { // Kolay - rastgele hamle
+                selectedMove = allMoves[Math.floor(Math.random() * allMoves.length)];
+            } else if (gameState.difficulty === 2) { // Orta - yeme fırsatlarını değerlendir
+                const capturingMoves = allMoves.filter(move => 
+                    gameState.board[move.to.row][move.to.col] && 
+                    gameState.board[move.to.row][move.to.col].color === 'white'
+                );
+                
+                if (capturingMoves.length > 0) {
+                    // Rastgele bir yeme hamlesi seç
+                    selectedMove = capturingMoves[Math.floor(Math.random() * capturingMoves.length)];
+                } else {
+                    // Rastgele hamle
+                    selectedMove = allMoves[Math.floor(Math.random() * allMoves.length)];
+                }
+            } else { // Zor - basit bir değerlendirme fonksiyonu
+                // Hamleleri değerlendir
+                const evaluatedMoves = allMoves.map(move => {
+                    let score = 0;
+                    
+                    // Yeme puanları
+                    if (gameState.board[move.to.row][move.to.col]) {
+                        const target = gameState.board[move.to.row][move.to.col];
+                        score += getPieceValue(target.type);
+                    }
+                    
+                    // Piyon ilerlemesi
+                    if (move.piece.type === 'pawn' && move.to.row < move.from.row) {
+                        score += (7 - move.to.row) * 0.1;
+                    }
+                    
+                    // Merkez kontrolü
+                    if ((move.to.col >= 3 && move.to.col <= 4) && (move.to.row >= 3 && move.to.row <= 4)) {
+                        score += 0.2;
+                    }
+                    
+                    return { ...move, score };
+                });
+                
+                // En yüksek puanlı hamleleri bul
+                evaluatedMoves.sort((a, b) => b.score - a.score);
+                const bestScore = evaluatedMoves[0].score;
+                const bestMoves = evaluatedMoves.filter(move => move.score === bestScore);
+                
+                // En iyi hamlelerden rastgele birini seç
+                selectedMove = bestMoves[Math.floor(Math.random() * bestMoves.length)];
+            }
+            
+            // Hamleyi yap
+            makeMove(selectedMove.from.row, selectedMove.from.col, selectedMove.to.row, selectedMove.to.col);
+        }
+        
+        // Taş değerleri
+        function getPieceValue(type) {
+            switch (type) {
+                case 'pawn': return 1;
+                case 'knight': return 3;
+                case 'bishop': return 3;
+                case 'rook': return 5;
+                case 'queen': return 9;
+                case 'king': return 100;
+                default: return 0;
+            }
+        }
+        
+        // Oyun bitti mi kontrol et (basitleştirilmiş)
+        function checkGameOver() {
+            // Şah var mı kontrol et
+            let whiteKingFound = false;
+            let blackKingFound = false;
+            
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const piece = gameState.board[row][col];
+                    if (piece && piece.type === 'king') {
+                        if (piece.color === 'white') whiteKingFound = true;
+                        else blackKingFound = true;
+                    }
+                }
+            }
+            
+            if (!whiteKingFound || !blackKingFound) {
+                gameState.gameOver = true;
+                const winner = whiteKingFound ? 'white' : 'black';
+                showWinScreen(winner);
+            }
+        }
+        
+        // Kazanma ekranını göster
+        function showWinScreen(winner) {
+            const winnerText = winner === 'white' ? 'Beyaz oyuncu kazandı!' : 'Siyah oyuncu kazandı!';
+            winMessage.textContent = winnerText;
+            winScreen.classList.add('show');
+            
+            // Konfeti animasyonu oluştur
+            createConfetti();
+        
+    playWinSound();
+}
+        
+        // Konfeti animasyonu
+        function createConfetti() {
+            const colors = ['#f00', '#0f0', '#00f', '#ff0', '#f0f', '#0ff'];
+            
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.width = Math.random() * 10 + 5 + 'px';
+                confetti.style.height = Math.random() * 10 + 5 + 'px';
+                confetti.style.animationDuration = Math.random() * 2 + 2 + 's';
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                document.body.appendChild(confetti);
+                
+                // Animasyon bittikten sonra konfetiyi kaldır
+                setTimeout(() => {
+                    confetti.remove();
+                }, 5000);
+            }
+        }
+        
+        // Yeni oyun başlat
+        function startNewGame() {
+            // Tahtayı sıfırla
+            gameState.board = Array(8).fill().map(() => Array(8).fill(null));
+            
+            // Beyaz taşları yerleştir
+            gameState.board[7][0] = { type: 'rook', color: 'white' };
+            gameState.board[7][1] = { type: 'knight', color: 'white' };
+            gameState.board[7][2] = { type: 'bishop', color: 'white' };
+            gameState.board[7][3] = { type: 'queen', color: 'white' };
+            gameState.board[7][4] = { type: 'king', color: 'white' };
+            gameState.board[7][5] = { type: 'bishop', color: 'white' };
+            gameState.board[7][6] = { type: 'knight', color: 'white' };
+            gameState.board[7][7] = { type: 'rook', color: 'white' };
+            
+            for (let col = 0; col < 8; col++) {
+                gameState.board[6][col] = { type: 'pawn', color: 'white' };
+            }
+            
+            // Siyah taşları yerleştir
+            gameState.board[0][0] = { type: 'rook', color: 'black' };
+            gameState.board[0][1] = { type: 'knight', color: 'black' };
+            gameState.board[0][2] = { type: 'bishop', color: 'black' };
+            gameState.board[0][3] = { type: 'queen', color: 'black' };
+            gameState.board[0][4] = { type: 'king', color: 'black' };
+            gameState.board[0][5] = { type: 'bishop', color: 'black' };
+            gameState.board[0][6] = { type: 'knight', color: 'black' };
+            gameState.board[0][7] = { type: 'rook', color: 'black' };
+            
+            for (let col = 0; col < 8; col++) {
+                gameState.board[1][col] = { type: 'pawn', color: 'black' };
+            }
+            
+            // Oyun durumunu sıfırla
+            gameState.selectedPiece = null;
+            gameState.possibleMoves = [];
+            gameState.currentPlayer = 'white';
+            gameState.gameOver = false;
+            gameState.moveCount = 0;
+            gameState.difficulty = parseInt(difficultySelect.value);
+            gameState.isPaused = false;
+            
+            // Win ekranını ve pause menüsünü gizle
+            winScreen.classList.remove('show');
+            pauseMenu.classList.remove('show');
+            
+            // Tahtayı güncelle
+            createBoard();
+        }
+        
+        // Oyunu başlat
+        
+        const moveHistory = [];
+
+        const oldMakeMove = makeMove;
+makeMove = function(fromRow, fromCol, toRow, toCol) {
+    const piece = gameState.board[fromRow][fromCol];
+    moveHistory.push({
+        fromRow,
+        fromCol,
+        toRow,
+        toCol,
+        movedPiece: { ...piece },
+        capturedPiece: gameState.board[toRow][toCol] ? { ...gameState.board[toRow][toCol] } : null,
+        currentPlayer: gameState.currentPlayer
+    });
+    oldMakeMove(fromRow, fromCol, toRow, toCol);
+    playMoveSound();
+}
+
+        document.getElementById("undo-button").addEventListener("click", function () {
+    if (moveHistory.length < 2 || gameState.gameOver || gameState.isPaused) return;
+
+    for (let i = 0; i < 2; i++) {
+        const last = moveHistory.pop();
+        gameState.board[last.fromRow][last.fromCol] = last.movedPiece;
+        gameState.board[last.toRow][last.toCol] = last.capturedPiece;
+        gameState.currentPlayer = last.currentPlayer;
+    }
+
+    gameState.selectedPiece = null;
+    gameState.possibleMoves = [];
+    updateBoard();
+});
+
+        document.getElementById("hint-button").addEventListener("click", function () {
+            if (gameState.currentPlayer !== 'white' || gameState.gameOver || gameState.isPaused) return;
+            const hints = [];
+            for (let row = 0; row < 8; row++) {
+                for (let col = 0; col < 8; col++) {
+                    const piece = gameState.board[row][col];
+                    if (piece && piece.color === 'white') {
+                        const moves = getPossibleMoves(row, col, piece.type, piece.color);
+                        for (const move of moves) {
+                            hints.push({ from: {row, col}, to: move });
+                        }
+                    }
+                }
+            }
+            if (hints.length > 0) {
+                const randomHint = hints[Math.floor(Math.random() * hints.length)];
+                const square = document.querySelector(`.square[data-row="${randomHint.to.row}"][data-col="${randomHint.to.col}"]`);
+                const hintMark = document.createElement("div");
+                hintMark.className = "possible-move";
+                hintMark.style.backgroundColor = "rgba(0,0,255,0.5)";
+                square.appendChild(hintMark);
+                setTimeout(() => hintMark.remove(), 1500);
+            }
+        });
+        
+startNewGame();
+    });
+</script>
+</body>
+</html>
+<script>
+let bgMusic = new Audio("music.mp3");
+bgMusic.loop = true;
+bgMusic.volume = 0.3;
+
+const moveAudio = new Audio("move.mp3");
+const winAudio = new Audio("win.mp3");
+const clickAudio = new Audio("click.mp3");
+
+let soundEnabled = true;
+
+function playSound(audio) {
+  if (soundEnabled) {
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }
+}
+function playMoveSound() { playSound(moveAudio); }
+function playWinSound()  { playSound(winAudio); }
+function playClickSound(){ playSound(clickAudio); }
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", playClickSound);
+  });
+
+  // İlk etkileşimde preload tetikle
+  document.body.addEventListener("click", () => {
+    moveAudio.load();
+    winAudio.load();
+    bgMusic.load();
+    bgMusic.play().catch(() => {});
+  }, { once: true });
+
+  const toggleBtn = document.getElementById("toggle-sound");
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      toggleBtn.textContent = soundEnabled ? "Sesi Kapat" : "Sesi Aç";
+      if (soundEnabled) {
+        bgMusic.play().catch(() => {});
+      } else {
+        bgMusic.pause();
+      }
+    });
+  }
+});
+</script>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Satranç</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #1a1a1a;
+      color: white;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .container {
+      display: flex;
+      flex: 1;
+      padding: 20px;
+      gap: 20px;
+    }
+    .chess-board {
+      width: 600px;
+      height: 600px;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border: 2px solid #444;
+    }
+    .square {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .light {
+      background-color: #f0d9b5;
+    }
+    .dark {
+      background-color: #b58863;
+    }
+    .piece {
+      width: 80%;
+      height: 80%;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      cursor: grab;
+      z-index: 10;
+    }
+    .piece:active {
+      cursor: grabbing;
+    }
+    .player-info {
+      background: rgba(0,0,0,0.7);
+      padding: 15px;
+      border-radius: 10px;
+      width: 250px;
+    }
+    .chat-box {
+      background: rgba(0,0,0,0.7);
+      border-radius: 10px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+    .message-input {
+      display: flex;
+      gap: 10px;
+    }
+    input, button {
+      padding: 8px 12px;
+      border-radius: 5px;
+      border: none;
+    }
+    button {
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+    .status {
+      margin-top: 10px;
+      padding: 10px;
+      background: #333;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="player-info">
+      <h2>Oyuncu Bilgileri</h2>
+      <div id="player1">Sen: <span id="player1-name">Misafir</span></div>
+      <div id="player2">Rakip: <span id="player2-name">Bekleniyor...</span></div>
+      <div class="status" id="game-status">Rakip bekleniyor...</div>
+    </div>
+    
+    <div class="chess-board" id="chessboard">
+      <!-- Chessboard JavaScript ile oluşturulacak -->
+    </div>
+    
+    <div class="chat-box">
+      <h2>Sohbet</h2>
+      <div class="messages" id="chat-messages"></div>
+      <div class="message-input">
+        <input type="text" id="message-input" placeholder="Mesaj yaz...">
+        <button id="send-message">Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const socket = io('https://5038d510-8d76-49c6-9299-81b1c1f5eae7-00-9pthznwwrk1v.pike.replit.dev');
+      const chessboard = document.getElementById('chessboard');
+      const chatMessages = document.getElementById('chat-messages');
+      const messageInput = document.getElementById('message-input');
+      const player1Name = document.getElementById('player1-name');
+      const player2Name = document.getElementById('player2-name');
+      const gameStatus = document.getElementById('game-status');
+
+      // Kullanıcı adını ayarla
+      const username = localStorage.getItem('kullaniciAdi') || 'Misafir' + Math.floor(Math.random() * 1000);
+      player1Name.textContent = username;
+      socket.emit('setUsername', username);
+
+      // Tahta oluştur
+      function createBoard() {
+        const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+        for (let i = 8; i >= 1; i--) {
+          for (let j = 0; j < 8; j++) {
+            const square = document.createElement('div');
+            square.className = `square ${(i + j) % 2 === 0 ? 'light' : 'dark'}`;
+            square.id = `${files[j]}${i}`;
+            chessboard.appendChild(square);
+          }
+        }
+      }
+
+      // Socket olayları
+      socket.on('playerConnected', (players) => {
+        player2Name.textContent = players.opponent || 'Bekleniyor...';
+        if (players.opponent) {
+          gameStatus.textContent = 'Oyun başlıyor!';
+        }
+      });
+
+      socket.on('move', (move) => {
+        // Hamle işleme kodu buraya
+        console.log('Hamle yapıldı:', move);
+      });
+
+      socket.on('chatMessage', (msg) => {
+        const messageElement = document.createElement('div');
+        messageElement.textContent = `${msg.sender}: ${msg.text}`;
+        chatMessages.appendChild(messageElement);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      });
+
+      socket.on('gameOver', (result) => {
+        gameStatus.textContent = `Oyun bitti! ${result}`;
+      });
+
+      // Mesaj gönderme
+      document.getElementById('send-message').addEventListener('click', () => {
+        const message = messageInput.value.trim();
+        if (message) {
+          socket.emit('chatMessage', message);
+          messageInput.value = '';
+        }
+      });
+
+      messageInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          document.getElementById('send-message').click();
+        }
+      });
+
+      createBoard();
+    });
+  </script>
+</body>
+</html>
